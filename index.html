@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>My first calculator</title>
+  <style>
+    body{
+      background-color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    main{
+      text-align: center;
+    }
+    input{
+      width: 260px;
+      height: 50px;
+      font-size: 24px;
+      text-align: right;
+      margin-bottom: 12px;
+      padding-right: 10px;
+      border-radius: 6px;
+      border: none;
+    }
+    .btn_group{
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    button{
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background-color: #313131;
+      color: orangered;
+      font-size: 20px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-orange{
+      background-color: orange;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <input type="text" disabled id="output" value="0" />
+    <!-- Row 1 -->
+    <div class="btn_group">
+      <button data-type="operand" value="7">7</button>
+      <button data-type="operand" value="8">8</button>
+      <button data-type="operand" value="9">9</button>
+      <button data-type="operand" value="0">0</button>
+      <button data-type="operator" value="/">/</button>
+    </div>
+    <!-- Row 2 -->
+    <div class="btn_group">
+      <button data-type="operand" value="4">4</button>
+      <button data-type="operand" value="5">5</button>
+      <button data-type="operand" value="6">6</button>
+      <button data-type="operator" value="*">×</button>
+      <button data-type="operand" value=".">.</button>
+    </div>
+    <!-- Row 3 -->
+    <div class="btn_group">
+      <button data-type="operand" value="1">1</button>
+      <button data-type="operand" value="2">2</button>
+      <button data-type="operand" value="3">3</button>
+      <button data-type="operator" value="-">−</button>
+      <button data-type="function" value="%">%</button>
+    </div>
+
+
+    <!-- Row 4 -->
+    <div class="btn_group">
+      <button data-type="operand" value="0">0</button>
+      <button data-type="operator" value="+">+</button>
+      <button class="btn-orange" data-type="operator" value="=">=</button>
+      <button data-type="clear" value="clear">C</button>
+    </div>
+
+
+  </main>
+  <script>
+    const output = document.getElementById("output");
+
+
+    // state
+    let prev = null;   // saved number (string)
+    let curr = "0";    // current number (string)
+    let op = null;     // operator symbol like "+", "-", "*", "/"
+
+
+    // helper: update screen and curr
+    function updateScreen() {
+      output.value = curr;
+    }
+
+
+    // when a digit (0-9 or dot) is pressed
+    function inputDigit(digit) {
+      // prevent multiple dots
+      if (digit === "." && curr.includes(".")) return;
+
+
+      // if current is "0" and digit is not ".", replace instead of append
+      if (curr === "0" && digit !== ".") {
+        curr = digit;
+      } else {
+        curr += digit;
+      }
+      updateScreen();
+    }
+
+
+    // all-clear / reset
+    function allClear() {
+      prev = null;
+      curr = "0";
+      op = null;
+      updateScreen();
+    }
+
+
+    // perform computation using prev, op, curr
+    function compute() {
+      if (prev === null || op === null) return; // nothing to compute
+
+
+      const a = parseFloat(prev);
+      const b = parseFloat(curr);
+      let result = 0;
+     
+      if (op === "+") result = a + b;
+      else if (op === "-") result = a - b;
+      else if (op === "*") result = a * b;
+      else if (op === "/") {
+        // guard division by zero
+        if (b === 0) {
+          result = "Error";
+        } else {
+          result = a / b;
+        }
+      }
+
+
+      // set curr to result (as string). If Error, keep as "Error"
+      curr = (result === "Error") ? "Error" : result.toString();
+      output.value = curr;
+
+
+      // reset prev & op so user can continue (e.g. press + and continue)
+      prev = null;
+      op = null;
+    }
+
+
+    // set operator (called when + - * / is pressed)
+    function setOperator(nextOp) {
+      // if there's already an operator and prev set, compute first (allows chaining)
+      if (op !== null && prev !== null) {
+        // compute with current prev and curr
+        const a = parseFloat(prev);
+        const b = parseFloat(curr);
+        let intermediate;
+
+
+        if (op === "+") intermediate = a + b;
+        else if (op === "-") intermediate = a - b;
+        else if (op === "*") intermediate = a * b;
+        else if (op === "/") intermediate = (b === 0 ? "Error" : a / b);
+
+
+        curr = (intermediate === "Error") ? "Error" : intermediate.toString();
+        output.value = curr;
+
+
+        // if error, stop and clear operator state
+        if (intermediate === "Error") {
+          prev = null;
+          op = null;
+          return;
+        }
+
+
+        // use result as new prev for the next operator
+        prev = curr;
+      } else {
+        // normal flow: save current as prev
+        prev = curr;
+      }
+
+
+      op = nextOp;
+      curr = "0";          // clear current for new number entry
+      updateScreen();
+    }
+
+
+    // percent function (converts current to its percent value)
+    function percent() {
+      // don't do percent if current is Error
+      if (curr === "Error") return;
+      curr = (parseFloat(curr) / 100).toString();
+      updateScreen();
+    }
+
+
+    // Attach handlers
+
+
+    // operand buttons (numbers and dot)
+    document.querySelectorAll('[data-type="operand"]').forEach(btn =>{
+      btn.addEventListener("click", () => {
+        // If screen currently shows "Error", reset first
+        if (curr === "Error") allClear();
+        inputDigit(btn.value);
+      });
+    });
+
+
+    // operator buttons (+ - * / and equals)
+    document.querySelectorAll('[data-type="operator"]').forEach(btn =>{
+      btn.addEventListener("click", () => {
+        const v = btn.value;
+        if (v === "=") {
+          compute();
+        } else {
+          // if screen currently shows "Error", clear first
+          if (curr === "Error") allClear();
+          setOperator(v);
+        }
+      });
+    });
+
+
+    // function buttons (percent) - used data-type="function" for clarity
+    document.querySelectorAll('[data-type="function"]').forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.value === "%") {
+          percent();
+        }
+      });
+    });
+
+
+    // clear button
+    document.querySelectorAll('[data-type="clear"]').forEach(btn =>{
+      btn.addEventListener("click", () => {
+        allClear();
+      });
+    });
+
+
+    // initialize
+    updateScreen();
+  </script>
+</body>
+</html>
+
+
+
